@@ -1,0 +1,10 @@
+bin/
+obj/
+Tests/
+.git/
+.gitignore
+.env
+.env.*
+*.http
+README.md
+Dockerfile

@@ -1,0 +1,369 @@
+networks:
+  quickeats_network:
+    driver: bridge
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine   
+    environment:
+      - RABBITMQ_DEFAULT_USER=sedraniaina
+      - RABBITMQ_DEFAULT_PASS=Qwerty1234
+    container_name: quickeats-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: quickeats-redis
+    command: redis-server --requirepass ${REDIS_PASSWORD:-Qwerty:1234}
+    # ports:
+    #   - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  postgres-auth:
+    image: postgres:16-alpine
+    container_name: quickeats-postgres-auth
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sedraniaina}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Qwerty1234}
+      POSTGRES_DB: ${POSTGRES_AUTH_DB:-quickeats-auth}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_auth_data:/var/lib/postgresql/data
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sedraniaina", "-d", "quickeats-auth"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  postgres-restaurant:
+    image: postgres:16-alpine
+    container_name: quickeats-postgres-restaurant
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sedraniaina}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Qwerty1234}
+      POSTGRES_DB: ${POSTGRES_RESTAURANT_DB:-quickeats-restaurant}
+    # ports:
+    #   - "5433:5432"
+    volumes:
+      - postgres_restaurant_data:/var/lib/postgresql/data
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sedraniaina", "-d", "quickeats-restaurant"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  postgres-order:
+    image: postgres:16-alpine
+    container_name: quickeats-postgres-order
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sedraniaina}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Qwerty1234}
+      POSTGRES_DB: ${POSTGRES_ORDER_DB:-quickeats-order}
+    # ports:
+    #   - "5434:5432"
+    volumes:
+      - postgres_order_data:/var/lib/postgresql/data
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "sedraniaina", "-d", "quickeats-order"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  mongo-kitchen:
+    image: mongo:7.0
+    container_name: quickeats-mongo-kitchen
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=sedraniaina
+      - MONGO_INITDB_ROOT_PASSWORD=Qwerty:1234
+    # ports:
+    #   - "27018:27017"
+    volumes:
+      - mongo_kitchen_data:/data/db
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]  
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  mongo-delivery:
+    image: mongo:7.0
+    container_name: quickeats-mongo-delivery
+    environment:
+      - MONGO_INITDB_ROOT_USERNAME=sedraniaina
+      - MONGO_INITDB_ROOT_PASSWORD=Qwerty:1234
+    # ports:
+    #   - "27019:27017"
+    volumes:
+      - mongo_delivery_data:/data/db
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]  
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.57
+    container_name: quickeats-jaeger
+    ports:
+      - "16686:16686"
+      - "4317:4317"
+      - "4318:4318"
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:16686/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  minio:
+    image: minio/minio
+    container_name: quickeats-minio
+    command: server /data --console-address ":9001"   
+    environment:
+      - MINIO_ROOT_USER=sedraniaina
+      - MINIO_ROOT_PASSWORD=Qwerty:1234
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: quickeats-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9090/-/healthy"]  
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  grafana:
+    image: grafana/grafana-oss:10.4.0   
+    container_name: quickeats-grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=Qwerty:1234
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      - prometheus
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]  
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  loki:
+    image: grafana/loki:2.9.0
+    container_name: quickeats-loki
+    # ports:
+    #   - "3100:3100"
+    volumes:
+      - loki_data:/loki
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.3'
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3100/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  auth-service:
+    build: ./services/auth_service
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://sedraniaina:Qwerty1234@postgres-auth:5432/quickeats-auth
+      - JWT_PRIVATE_KEY_PATH=/keys/private.pem
+      - JWT_PUBLIC_KEY_PATH=/keys/public.pem
+      - JWT_ACCESS_EXPIRY=900
+      - JWT_REFRESH_EXPIRY=604800
+      - RABBITMQ_URL=amqp://sedraniaina:Qwerty1234@rabbitmq:5672
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4318/v1/traces  
+    volumes:
+      - ./keys:/keys:ro
+    depends_on:
+      postgres-auth:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    networks:
+      - quickeats_network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  api-gateway:
+    build: ./services/api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      - JWT_PUBLIC_KEY_PATH=/keys/public.pem
+      - Redis_ConnString=redis:6379,password=${REDIS_PASSWORD:-Qwerty:1234}
+      - RABBITMQ_URL=${RABBITMQ_URL}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317/v1/traces  
+    volumes:
+      - ./keys:/keys:ro
+    depends_on:
+      auth-service:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - quickeats_network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  rabbitmq_data:
+  redis_data:
+  postgres_auth_data:
+  postgres_restaurant_data:
+  postgres_order_data:
+  mongo_kitchen_data:
+  mongo_delivery_data:
+  minio_data:
+  prometheus_data:
+  grafana_data:
+  loki_data:

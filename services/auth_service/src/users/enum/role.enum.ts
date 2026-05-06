@@ -1,0 +1,6 @@
+export enum Role {
+  CLIENT = 'CLIENT',
+  DRIVER = 'DRIVER',
+  RESTAURANT_MANAGER = 'RESTAURANT_MANAGER',
+  ADMIN = 'ADMIN',
+}

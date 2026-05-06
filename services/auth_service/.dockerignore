@@ -1,0 +1,29 @@
+
+node_modules/
+dist/
+coverage/
+
+
+test/
+src/**/*.spec.ts
+src/**/__tests__/
+
+.env
+.env.*
+keys/
+*.pem
+
+
+.git/
+.gitignore
+
+README.md
+*.md
+
+# Fichiers DevOps locaux
+Dockerfile
+docker-compose*.yml
+
+# Fichiers de Linter / Formatter
+.prettierrc
+eslint.config.mjs
